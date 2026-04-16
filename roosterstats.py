@@ -81,9 +81,9 @@ def main(arguments: argparse.Namespace) -> None:
 
     stats_table = Table()
     stats_table.add_column("", justify="right")
-    stats_table.add_column("Gepland", justify="left")
-    stats_table.add_column("Gegeven", justify="left")
-    stats_table.add_column("Uitval", justify="left")
+    stats_table.add_column(":nine_o’clock:Gepland", justify="center", width=15)
+    stats_table.add_column(":white_check_mark:Gegeven", justify="center", width=15)
+    stats_table.add_column(":stop_sign:Uitval", justify="center", width=15)
 
     stats_table.add_row(
         "Lesuren Totaal",
