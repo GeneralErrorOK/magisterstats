@@ -14,6 +14,5 @@ Urennorm: 3700 uur (VMBO) over 4 jaar. Dit zijn KLOK uren, geen LES uren.
 - Gem. lesuren gepland (en klokuren) per dag
 - Gem. lesuren gegeven (en klokuren) per dag
 - Gem. lesuren uitval (en klokuren) per dag
-- Top 5 vakken met lesuitval
-- Top 5 dagen met meeste uitval
-- Top 5 dagen met minste lesuren (weergave ook klokuren)
+- Top 5 vakken met meeste lesuitval
+- Top 10 dagen met minste lesuren
