@@ -6,8 +6,9 @@ from pathlib import Path
 from rich.table import Table
 
 from data.database.roosterdb import RoosterDB
-from utils.console import console
 from utils.parse_appointments import parse_appointments
+
+from rich.console import Console
 
 
 def parse_arguments() -> argparse.Namespace:
@@ -31,8 +32,16 @@ def parse_arguments() -> argparse.Namespace:
         help="ending date of rooster data statistics",
     )
     parser.add_argument(
-        "-k--skip-coach-and-go",
+        "-k",
+        "--skip-coach-and-go",
         action="store_true",
+        help="skip coach and go appointments",
+    )
+    parser.add_argument(
+        "-x",
+        "--export",
+        action="store_true",
+        help="export statistics as SVG",
     )
     args = parser.parse_args()
 
@@ -61,10 +70,13 @@ def main(arguments: argparse.Namespace) -> None:
         ]
 
     parse_results = parse_appointments(input_files)
+
+    console = Console(record=args.export)
+    console.print(f"> {' '.join(sys.argv)}")
     console.print(
-        f"Parsed {parse_results.tried} appointments. Succeeded: {parse_results.succeeded}, Failed: {parse_results.failed}."
+        f"{parse_results.tried} datapunten verwerkt. Gelukt: {parse_results.succeeded}, Gefaald: {parse_results.failed}."
     )
-    if arguments.k__skip_coach_and_go:
+    if arguments.skip_coach_and_go:
         console.print(
             "[yellow]Coach en GO[/yellow] lessen tellen [red]niet als lesuren.\n"
         )
@@ -74,7 +86,7 @@ def main(arguments: argparse.Namespace) -> None:
         )
 
     db = RoosterDB(arguments.start_date, arguments.end_date)
-    db.add_afspraak(parse_results.appointments, arguments.k__skip_coach_and_go)
+    db.add_afspraak(parse_results.appointments, arguments.skip_coach_and_go)
 
     header_table = Table(
         title="Lesuren Statistieken Amsfort College - Swen",
@@ -91,9 +103,11 @@ def main(arguments: argparse.Namespace) -> None:
         arguments.end_date.strftime("%Y-%m-%d") if arguments.end_date else "Geen",
     )
     console.print(header_table)
+    console.print("\n")
 
     console.print(f"Eerste les in dataset: {db.first_appointment_date} (UTC)")
     console.print(f"Laatste les in dataset: {db.last_appointment_date} (UTC)")
+    console.print("\n")
 
     stats_table = Table()
     stats_table.add_column("", justify="right")
@@ -127,6 +141,7 @@ def main(arguments: argparse.Namespace) -> None:
     )
 
     console.print(stats_table)
+    console.print("\n")
 
     ten_worst_courses_table = Table(title="Top 10 Meest uitgevallen vakken")
     ten_worst_courses_table.add_column("#", justify="right")
@@ -140,6 +155,7 @@ def main(arguments: argparse.Namespace) -> None:
             str(course[1]),
         )
     console.print(ten_worst_courses_table)
+    console.print("\n")
 
     ten_worst_days_table = Table(title="Top 10 Dagen met minste les")
     ten_worst_days_table.add_column("#", justify="right")
@@ -153,6 +169,9 @@ def main(arguments: argparse.Namespace) -> None:
             str(day[1]),
         )
     console.print(ten_worst_days_table)
+    console.print("\n")
+    if arguments.export:
+        console.save_svg(f"export/{str(datetime.now())}.svg")
 
 
 if __name__ == "__main__":
