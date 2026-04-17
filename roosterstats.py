@@ -1,6 +1,6 @@
 import argparse
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from rich.table import Table
@@ -30,6 +30,11 @@ def parse_arguments() -> argparse.Namespace:
         metavar="YYYY-MM-DD",
         help="ending date of rooster data statistics",
     )
+    parser.add_argument(
+        "-k"
+        "--skip-coach-and-go",
+        action="store_true",
+    )
     args = parser.parse_args()
 
     if (not args.file and not args.dir) or (args.file and args.dir):
@@ -56,9 +61,17 @@ def main(arguments: argparse.Namespace) -> None:
             input_file for input_file in input_dir.rglob("*.json", case_sensitive=False)
         ]
 
-    input_appointments = parse_appointments(input_files)
+    parse_results = parse_appointments(input_files)
+    console.print(
+        f"Parsed {parse_results.tried} appointments. Succeeded: {parse_results.succeeded}, Failed: {parse_results.failed}."
+    )
+    if arguments.k__skip_coach_and_go:
+        console.print("[yellow]Coach en GO[/yellow] lessen tellen [red]niet als lesuren.\n")
+    else:
+        console.print("[yellow]Coach en GO[/yellow] lessen [green]tellen als lesuren.\n")
+
     db = RoosterDB(arguments.start_date, arguments.end_date)
-    db.add_afspraak(input_appointments)
+    db.add_afspraak(parse_results.appointments, arguments.k__skip_coach_and_go)
 
     header_table = Table(
         title="Lesuren Statistieken Amsfort College - Swen",
@@ -76,13 +89,13 @@ def main(arguments: argparse.Namespace) -> None:
     )
     console.print(header_table)
 
-    console.print(f"Eerste les in dataset: {db.first_appointment_date}")
-    console.print(f"Laatste les in dataset: {db.last_appointment_date}")
+    console.print(f"Eerste les in dataset: {db.first_appointment_date} (UTC)")
+    console.print(f"Laatste les in dataset: {db.last_appointment_date} (UTC)")
 
     stats_table = Table()
     stats_table.add_column("", justify="right")
     stats_table.add_column("Gepland", justify="center", width=15, style="white")
-    stats_table.add_column("Gegeven", justify="center", width=15, style="green")
+    stats_table.add_column("Gegeven", justify="center", width=15, style="yellow")
     stats_table.add_column("Uitval", justify="center", width=15, style="red")
 
     stats_table.add_row(
@@ -99,18 +112,46 @@ def main(arguments: argparse.Namespace) -> None:
     )
     stats_table.add_row(
         "Lesuren Gem. p. dag",
-        str(db.average_lessons_planned),
-        str(db.average_lessons_given),
-        str(db.average_lessons_cancelled),
+        f"{db.average_lessons_planned_per_day:.2f}",
+        f"{db.average_lessons_given_per_day:.2f}",
+        f"{db.average_lessons_cancelled_per_day:.2f}",
     )
     stats_table.add_row(
         "Klokuren Gem. p. dag",
-        str(db.average_hours_planned),
-        str(db.average_hours_given),
-        str(db.average_hours_cancelled),
+        f"{db.average_hours_planned_per_day:.2f}",
+        f"{db.average_hours_given_per_day:.2f}",
+        f"{db.average_hours_cancelled_per_day:.2f}",
     )
 
     console.print(stats_table)
+
+    ten_worst_courses_table = Table(title="Top 10 Meest uitgevallen vakken")
+    ten_worst_courses_table.add_column("#", justify="right")
+    ten_worst_courses_table.add_column("Vak", justify="center")
+    ten_worst_courses_table.add_column("Uitval", justify="center")
+
+    for i, course in enumerate(db.top_ten_most_cancelled_courses, start=1):
+        ten_worst_courses_table.add_row(
+            str(i),
+            str(course[0]),
+            str(course[1]),
+        )
+    console.print(ten_worst_courses_table)
+
+    ten_worst_days_table = Table(title="Top 10 Dagen met minste les")
+    ten_worst_days_table.add_column("#", justify="right")
+    ten_worst_days_table.add_column("Dag", justify="center")
+    ten_worst_days_table.add_column("Lessen", justify="center")
+
+    for i, day in enumerate(db.top_ten_days_with_least_lessons, start=1):
+        ten_worst_days_table.add_row(
+            str(i),
+            str(day[0]),
+            str(day[1]),
+        )
+    console.print(ten_worst_days_table)
+
+
 
 
 if __name__ == "__main__":

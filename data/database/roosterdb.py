@@ -1,5 +1,5 @@
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, date
 
 from models.afspraak import Afspraak, AfspraakStatus
 
@@ -22,16 +22,16 @@ class RoosterDB:
         self._end_date = end_date
         self._raw_db = []
 
-    def add_afspraak(self, afspraak: Afspraak | list[Afspraak]) -> None:
+    def add_afspraak(self, afspraak: Afspraak | list[Afspraak], skip_coach_and_go: bool = False) -> None:
         if isinstance(afspraak, list):
             for item in afspraak:
-                self.add_afspraak(item)
+                self.add_afspraak(item, skip_coach_and_go)
         else:
             if (
                 not afspraak.status == AfspraakStatus.LES_VERVALLEN
                 and not afspraak.status == AfspraakStatus.LES_INGEROOSTERD
-            ):
-                # We are currently only interested in lessons
+            ) or (afspraak.lesuur_van is None or afspraak.lesuur_tot_met is None):
+                # We are currently only interested in LESSONS with HOURS registered
                 return
 
             length_minutes = (afspraak.einde - afspraak.start).seconds // 60
@@ -42,8 +42,7 @@ class RoosterDB:
                 " ".join([teacher.naam for teacher in afspraak.docenten])
             ).strip()
 
-            self._raw_db.append(
-                Appointment(
+            appointment = Appointment(
                     start_datetime=afspraak.start,
                     length_minutes=length_minutes,
                     lessons=lessons,
@@ -51,7 +50,11 @@ class RoosterDB:
                     course=course,
                     teacher=teacher,
                 )
-            )
+
+            if skip_coach_and_go and (appointment.course == "GO" or appointment.course == "coach"):
+                return
+            else:
+                self._raw_db.append(appointment)
 
     @property
     def _db(self) -> list[Appointment]:
@@ -122,25 +125,113 @@ class RoosterDB:
         return total_minutes // 60
 
     @property
-    def average_lessons_planned(self) -> int:
-        return 0
+    def average_lessons_planned_per_day(self) -> float:
+        tally = {}
+        for appointment in self._db:
+            date = appointment.start_datetime.date()
+            if date not in tally:
+                tally[date] = appointment.lessons
+            else:
+                tally[date] += appointment.lessons
+        return sum(tally.values()) / len(tally)
 
     @property
-    def average_lessons_given(self) -> int:
-        return 0
+    def average_lessons_given_per_day(self) -> float:
+        tally = {}
+        for appointment in self._db:
+            date = appointment.start_datetime.date()
+            if date not in tally:
+                if not appointment.cancelled:
+                    tally[date] = appointment.lessons
+                else:
+                    tally[date] = 0
+            else:
+                if not appointment.cancelled:
+                    tally[date] += appointment.lessons
+        return sum(tally.values()) / len(tally)
 
     @property
-    def average_lessons_cancelled(self) -> int:
-        return 0
+    def average_lessons_cancelled_per_day(self) -> float:
+        tally = {}
+        for appointment in self._db:
+            date = appointment.start_datetime.date()
+            if date not in tally:
+                if appointment.cancelled:
+                    tally[date] = appointment.lessons
+                else:
+                    tally[date] = 0
+            else:
+                if appointment.cancelled:
+                    tally[date] += appointment.lessons
+        return sum(tally.values()) / len(tally)
 
     @property
-    def average_hours_planned(self) -> int:
-        return 0
+    def average_hours_planned_per_day(self) -> float:
+        tally = {}
+        for appointment in self._db:
+            date = appointment.start_datetime.date()
+            if date not in tally:
+                tally[date] = appointment.length_minutes
+            else:
+                tally[date] += appointment.length_minutes
+        return (sum(tally.values()) / len(tally)) / 60
 
     @property
-    def average_hours_given(self) -> int:
-        return 0
+    def average_hours_given_per_day(self) -> float:
+        tally = {}
+        for appointment in self._db:
+            date = appointment.start_datetime.date()
+            if date not in tally:
+                if not appointment.cancelled:
+                    tally[date] = appointment.length_minutes
+                else:
+                    tally[date] = 0
+            else:
+                if not appointment.cancelled:
+                    tally[date] += appointment.length_minutes
+        return (sum(tally.values()) / len(tally)) / 60
 
     @property
-    def average_hours_cancelled(self) -> int:
-        return 0
+    def average_hours_cancelled_per_day(self) -> float:
+        tally = {}
+        for appointment in self._db:
+            date = appointment.start_datetime.date()
+            if date not in tally:
+                if appointment.cancelled:
+                    tally[date] = appointment.length_minutes
+                else:
+                    tally[date] = 0
+            else:
+                if appointment.cancelled:
+                    tally[date] += appointment.length_minutes
+        return (sum(tally.values()) / len(tally)) / 60
+
+    @property
+    def top_ten_most_cancelled_courses(self) -> list[tuple[str, int]]:
+        tally = {}
+        for appointment in self._db:
+            if appointment.cancelled:
+                if appointment.course not in tally:
+                    tally[appointment.course] = 1
+                else:
+                    tally[appointment.course] += 1
+        tally = sorted(tally.items(), key=lambda x: x[1], reverse=True)[:10]
+        return tally
+
+    @property
+    def top_ten_days_with_least_lessons(self) -> list[tuple[date, int]]:
+        tally = {}
+        for appointment in self._db:
+            date = appointment.start_datetime.date()
+            if date not in tally:
+                if not appointment.cancelled:
+                    tally[date] = appointment.lessons
+                else:
+                    tally[date] = 0
+            else:
+                if not appointment.cancelled:
+                    tally[date] += appointment.lessons
+        tally = sorted(tally.items(), key=lambda x: x[1], reverse=False)[:10]
+        return tally
+
+
