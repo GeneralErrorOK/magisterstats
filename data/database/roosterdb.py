@@ -22,7 +22,9 @@ class RoosterDB:
         self._end_date = end_date
         self._raw_db = []
 
-    def add_afspraak(self, afspraak: Afspraak | list[Afspraak], skip_coach_and_go: bool = False) -> None:
+    def add_afspraak(
+        self, afspraak: Afspraak | list[Afspraak], skip_coach_and_go: bool = False
+    ) -> None:
         if isinstance(afspraak, list):
             for item in afspraak:
                 self.add_afspraak(item, skip_coach_and_go)
@@ -43,15 +45,17 @@ class RoosterDB:
             ).strip()
 
             appointment = Appointment(
-                    start_datetime=afspraak.start,
-                    length_minutes=length_minutes,
-                    lessons=lessons,
-                    cancelled=cancelled,
-                    course=course,
-                    teacher=teacher,
-                )
+                start_datetime=afspraak.start,
+                length_minutes=length_minutes,
+                lessons=lessons,
+                cancelled=cancelled,
+                course=course,
+                teacher=teacher,
+            )
 
-            if skip_coach_and_go and (appointment.course == "GO" or appointment.course == "coach"):
+            if skip_coach_and_go and (
+                appointment.course == "GO" or appointment.course == "coach"
+            ):
                 return
             else:
                 self._raw_db.append(appointment)
@@ -233,5 +237,3 @@ class RoosterDB:
                     tally[date] += appointment.lessons
         tally = sorted(tally.items(), key=lambda x: x[1], reverse=False)[:10]
         return tally
-
-

@@ -1,6 +1,6 @@
 import argparse
 import sys
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 
 from rich.table import Table
@@ -31,8 +31,7 @@ def parse_arguments() -> argparse.Namespace:
         help="ending date of rooster data statistics",
     )
     parser.add_argument(
-        "-k"
-        "--skip-coach-and-go",
+        "-k--skip-coach-and-go",
         action="store_true",
     )
     args = parser.parse_args()
@@ -66,9 +65,13 @@ def main(arguments: argparse.Namespace) -> None:
         f"Parsed {parse_results.tried} appointments. Succeeded: {parse_results.succeeded}, Failed: {parse_results.failed}."
     )
     if arguments.k__skip_coach_and_go:
-        console.print("[yellow]Coach en GO[/yellow] lessen tellen [red]niet als lesuren.\n")
+        console.print(
+            "[yellow]Coach en GO[/yellow] lessen tellen [red]niet als lesuren.\n"
+        )
     else:
-        console.print("[yellow]Coach en GO[/yellow] lessen [green]tellen als lesuren.\n")
+        console.print(
+            "[yellow]Coach en GO[/yellow] lessen [green]tellen als lesuren.\n"
+        )
 
     db = RoosterDB(arguments.start_date, arguments.end_date)
     db.add_afspraak(parse_results.appointments, arguments.k__skip_coach_and_go)
@@ -150,8 +153,6 @@ def main(arguments: argparse.Namespace) -> None:
             str(day[1]),
         )
     console.print(ten_worst_days_table)
-
-
 
 
 if __name__ == "__main__":
