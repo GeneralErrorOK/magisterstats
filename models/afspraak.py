@@ -1,5 +1,5 @@
 from __future__ import annotations
-from datetime import datetime
+from datetime import datetime, date
 from enum import IntEnum
 from typing import Optional
 from pydantic import BaseModel, Field, ConfigDict
@@ -13,25 +13,25 @@ class AfspraakStatus(IntEnum):
     LES_VERVALLEN = 5
     STATUS6 = 6
     LES_INGEROOSTERD = 7
+    STATUS8 = 8
+    STATUS9 = 9
+    STATUS10 = 10
 
 
 class Link(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
-
     rel: str = Field(alias="Rel")
     href: str = Field(alias="Href")
 
 
 class Vak(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
-
     id: int = Field(alias="Id")
     naam: str = Field(alias="Naam")
 
 
 class Docent(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
-
     id: int = Field(alias="Id")
     naam: str = Field(alias="Naam")
     docentcode: str = Field(alias="Docentcode")
@@ -39,13 +39,30 @@ class Docent(BaseModel):
 
 class Lokaal(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
-
     naam: str = Field(alias="Naam")
+
+
+class Wekelijks(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+    interval: int = Field(alias="Interval")
+    dagen: int = Field(alias="Dagen")
+
+
+class Dagelijks(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+    is_elke_werkdag: Optional[bool] = Field(alias="IsElkeWerkdag")
+
+
+class Herhaling(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+    begin_datum: date = Field(alias="BeginDatum")
+    eind_datum: date = Field(alias="EindDatum")
+    wekelijks: Optional[Wekelijks] = Field(alias="Wekelijks", default=None)
+    dagelijks: Optional[Dagelijks] = Field(alias="Dagelijks", default=None)
 
 
 class Afspraak(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
-
     id: int = Field(alias="Id")
     externe_id: Optional[str] = Field(alias="ExterneId")
     links: list[Link] = Field(alias="Links")
@@ -67,7 +84,7 @@ class Afspraak(BaseModel):
     aantekening: Optional[str] = Field(alias="Aantekening")
     afgerond: bool = Field(alias="Afgerond")
     herhaal_status: int = Field(alias="HerhaalStatus")
-    herhaling: Optional[str] = Field(alias="Herhaling")
+    herhaling: Optional[Herhaling] = Field(alias="Herhaling")
     vakken: list[Vak] = Field(alias="Vakken")
     docenten: list[Docent] = Field(alias="Docenten")
     lokalen: list[Lokaal] = Field(alias="Lokalen")

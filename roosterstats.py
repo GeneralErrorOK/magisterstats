@@ -43,6 +43,12 @@ def parse_arguments() -> argparse.Namespace:
         action="store_true",
         help="export statistics as SVG",
     )
+    parser.add_argument(
+        "-v",
+        "--print-validation-errors",
+        action="store_true",
+        help="print import data validation errors",
+    )
     args = parser.parse_args()
 
     if (not args.file and not args.dir) or (args.file and args.dir):
@@ -76,6 +82,9 @@ def main(arguments: argparse.Namespace) -> None:
     console.print(
         f"{parse_results.tried} datapunten verwerkt. Gelukt: {parse_results.succeeded}, Gefaald: {parse_results.failed}."
     )
+    if arguments.print_validation_errors:
+        console.print(parse_results.errors)
+
     if arguments.skip_coach_and_go:
         console.print(
             "[yellow]Coach en GO[/yellow] lessen tellen [red]niet als lesuren.\n"
