@@ -10,6 +10,8 @@ from utils.parse_appointments import parse_appointments
 
 from rich.console import Console
 
+from utils.status_stats import get_sum_of_statuses
+
 
 def parse_arguments() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
@@ -33,9 +35,9 @@ def parse_arguments() -> argparse.Namespace:
     )
     parser.add_argument(
         "-k",
-        "--skip-coach-and-go",
-        action="store_true",
-        help="skip coach and go appointments",
+        "--skip",
+        type=str,
+        help="comma-separated list of appointments (course names) to skip",
     )
     parser.add_argument(
         "-x",
@@ -48,6 +50,12 @@ def parse_arguments() -> argparse.Namespace:
         "--print-validation-errors",
         action="store_true",
         help="print import data validation errors",
+    )
+    parser.add_argument(
+        "-t",
+        "--print-status-totals",
+        action="store_true",
+        help="print summary of status's in input dataset",
     )
     args = parser.parse_args()
 
@@ -80,22 +88,27 @@ def main(arguments: argparse.Namespace) -> None:
     console = Console(record=args.export)
     console.print(f"> {' '.join(sys.argv)}")
     console.print(
-        f"{parse_results.tried} datapunten verwerkt. Gelukt: {parse_results.succeeded}, Gefaald: {parse_results.failed}."
+        f"{parse_results.tried} datapunten verwerkt. Succesvol: {parse_results.succeeded}, Gefaald: {parse_results.failed}.\n"
     )
+
+    if arguments.print_status_totals:
+        totals = get_sum_of_statuses(parse_results.appointments)
+        for key, value in totals.items():
+            console.print(f"{key}: {value}")
+
     if arguments.print_validation_errors:
         console.print(parse_results.errors)
 
-    if arguments.skip_coach_and_go:
+    if arguments.skip:
+        skip_courses = arguments.skip.split(",")
         console.print(
-            "[yellow]Coach en GO[/yellow] lessen tellen [red]niet als lesuren.\n"
+            f"Lessen met naam/namen[yellow]: {skip_courses}[/yellow] lessen tellen [red]niet als lesuren.\n"
         )
     else:
-        console.print(
-            "[yellow]Coach en GO[/yellow] lessen [green]tellen als lesuren.\n"
-        )
+        skip_courses = []
 
     db = RoosterDB(arguments.start_date, arguments.end_date)
-    db.add_afspraak(parse_results.appointments, arguments.skip_coach_and_go)
+    db.add_afspraak(parse_results.appointments, skip_courses)
 
     header_table = Table(
         title="Lesuren Statistieken Amsfort College - Swen",
@@ -166,18 +179,18 @@ def main(arguments: argparse.Namespace) -> None:
     console.print(ten_worst_courses_table)
     console.print("\n")
 
-    ten_worst_days_table = Table(title="Top 10 Dagen met minste les")
-    ten_worst_days_table.add_column("#", justify="right")
-    ten_worst_days_table.add_column("Dag", justify="center")
-    ten_worst_days_table.add_column("Lessen", justify="center")
+    top_worst_days = Table(title="Dagen met minste les")
+    top_worst_days.add_column("#", justify="right")
+    top_worst_days.add_column("Dag", justify="center")
+    top_worst_days.add_column("Lessen", justify="center")
 
-    for i, day in enumerate(db.top_ten_days_with_least_lessons, start=1):
-        ten_worst_days_table.add_row(
+    for i, day in enumerate(db.top_twenty_days_with_least_lessons, start=1):
+        top_worst_days.add_row(
             str(i),
             str(day[0]),
             str(day[1]),
         )
-    console.print(ten_worst_days_table)
+    console.print(top_worst_days)
     console.print("\n")
     if arguments.export:
         console.save_svg(f"export/{str(datetime.now())}.svg")

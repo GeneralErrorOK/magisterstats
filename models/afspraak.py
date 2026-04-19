@@ -5,17 +5,55 @@ from typing import Optional
 from pydantic import BaseModel, Field, ConfigDict
 
 
+# https://github.com/simplyGits/MagisterJS/blob/master/src/appointment.js
+
+
 class AfspraakStatus(IntEnum):
-    STATUS1 = 1
-    AGENDA_ITEM = 2
-    STATUS3 = 3
-    STATUS4 = 4
-    LES_VERVALLEN = 5
-    STATUS6 = 6
-    LES_INGEROOSTERD = 7
-    STATUS8 = 8
-    STATUS9 = 9
-    STATUS10 = 10
+    ONBEKEND = 0
+    GEROOSTERD_AUTOMATISCH = 1
+    GEROOSTERD_HANDMATIG = 2
+    GEWIJZIGD = 3
+    VERVALLEN_HANDMATIG = 4
+    VERVALLEN_AUTOMATISCH = 5
+    IN_GEBRUIK = 6
+    AFGESLOTEN = 7
+    INGEZET = 8
+    VERPLAATST = 9
+    GEWIJZIGD_EN_VERPLAATST = 10
+
+
+class AfspraakType(IntEnum):
+    ONBEKEND = 0
+    PERSOONLIJK = 1
+    ALGEMEEN = 2
+    SCHOOLBREED = 3
+    STAGE = 4
+    INTAKE = 5
+    ROOSTERVRIJ = 6
+    KWT = 7
+    STANDBY = 8
+    BLOKKADE = 9
+    OVERIG = 10
+    BLOKKADE_LOKAAL = 11
+    BLOKKADE_KLAS = 12
+    LES = 13
+    STUDIEHUIS = 14
+    ROOSTERVRIJE_STUDIE = 15
+    PLANNING = 16
+    MAATREGELEN = 101
+    PRESENTATIES = 102
+    EXAMENROOSTER = 103
+
+
+class AfspraakSubtype(IntEnum):
+    ONBEKEND = 0
+    HUISWERK = 1
+    PROEFWERK = 2
+    TENTAMEN = 3
+    SO = 4
+    MO = 5
+    INFORMATIE = 6
+    AANTEKENING = 7
 
 
 class Link(BaseModel):
@@ -74,8 +112,8 @@ class Afspraak(BaseModel):
     omschrijving: Optional[str] = Field(alias="Omschrijving")
     lokatie: Optional[str] = Field(alias="Lokatie")
     status: AfspraakStatus = Field(alias="Status")
-    type: int = Field(alias="Type")
-    subtype: int = Field(alias="Subtype")
+    type: AfspraakType = Field(alias="Type")
+    subtype: AfspraakSubtype = Field(alias="Subtype")
     is_online_deelname: bool = Field(alias="IsOnlineDeelname")
     weergave_type: int = Field(alias="WeergaveType")
     inhoud: Optional[str] = Field(alias="Inhoud")

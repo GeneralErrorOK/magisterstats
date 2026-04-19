@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from datetime import datetime, date
 
-from models.afspraak import Afspraak, AfspraakStatus
+from models.afspraak import Afspraak, AfspraakStatus, AfspraakType
 
 
 @dataclass
@@ -13,6 +13,11 @@ class Appointment:
     course: str
     teacher: str
 
+RELEVANT_TYPES = [
+    AfspraakType.STAGE,
+    AfspraakType.KWT,
+    AfspraakType.LES,
+]
 
 class RoosterDB:
     def __init__(
@@ -23,22 +28,19 @@ class RoosterDB:
         self._raw_db = []
 
     def add_afspraak(
-        self, afspraak: Afspraak | list[Afspraak], skip_coach_and_go: bool = False
+        self, afspraak: Afspraak | list[Afspraak], skip_courses: list[str]
     ) -> None:
         if isinstance(afspraak, list):
             for item in afspraak:
-                self.add_afspraak(item, skip_coach_and_go)
+                self.add_afspraak(item, skip_courses)
         else:
-            if (
-                not afspraak.status == AfspraakStatus.LES_VERVALLEN
-                and not afspraak.status == AfspraakStatus.LES_INGEROOSTERD
-            ) or (afspraak.lesuur_van is None or afspraak.lesuur_tot_met is None):
-                # We are currently only interested in LESSONS with HOURS registered
+            if (afspraak.type not in RELEVANT_TYPES) or (afspraak.lesuur_van is None or afspraak.lesuur_tot_met is None):
+                # We are currently only interested in appointments with lessons/hours registered
                 return
 
             length_minutes = (afspraak.einde - afspraak.start).seconds // 60
             lessons = (afspraak.lesuur_tot_met - afspraak.lesuur_van) + 1
-            cancelled = afspraak.status == AfspraakStatus.LES_VERVALLEN
+            cancelled = (afspraak.status == AfspraakStatus.VERVALLEN_HANDMATIG or afspraak.status == AfspraakStatus.VERVALLEN_AUTOMATISCH)
             course = (" ".join([course.naam for course in afspraak.vakken])).strip()
             teacher = (
                 " ".join([teacher.naam for teacher in afspraak.docenten])
@@ -53,9 +55,7 @@ class RoosterDB:
                 teacher=teacher,
             )
 
-            if skip_coach_and_go and (
-                appointment.course == "GO" or appointment.course == "coach"
-            ):
+            if appointment.course in skip_courses:
                 return
             else:
                 self._raw_db.append(appointment)
@@ -223,7 +223,7 @@ class RoosterDB:
         return tally
 
     @property
-    def top_ten_days_with_least_lessons(self) -> list[tuple[date, int]]:
+    def top_twenty_days_with_least_lessons(self) -> list[tuple[date, int]]:
         tally = {}
         for appointment in self._db:
             date = appointment.start_datetime.date()
@@ -235,5 +235,5 @@ class RoosterDB:
             else:
                 if not appointment.cancelled:
                     tally[date] += appointment.lessons
-        tally = sorted(tally.items(), key=lambda x: x[1], reverse=False)[:10]
+        tally = sorted(tally.items(), key=lambda x: x[1], reverse=False)[:20]
         return tally
